@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CAMPFIRE 0.3</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101713;color:#f7ead6;font-family:system-ui,sans-serif}
+header{padding:15px 17px 9px;display:flex;justify-content:space-between;align-items:center}.brand{font-size:22px;font-weight:850;letter-spacing:2px;color:#ffbd70}.muted{font-size:12px;color:#b7b5a8}
+#scene{height:46vh;min-height:290px;position:relative;background:#101713;overflow:hidden}canvas{display:block;width:100%;height:100%}
+.hint{position:absolute;bottom:8px;left:10px;right:10px;text-align:center;font-size:12px;color:#f4d6a9;text-shadow:0 1px 5px #000;pointer-events:none}
+main{padding:12px 15px 28px;max-width:650px;margin:auto}.bar,.panel{background:#1b271f;border:1px solid #384939;border-radius:15px;padding:12px 14px}.bar{display:flex;justify-content:space-between;align-items:center}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#80d69b;margin-left:6px}
+.actions{display:flex;gap:8px;margin:10px 0}button{border:0;border-radius:12px;padding:11px 14px;font:inherit;font-weight:700;cursor:pointer}.primary{background:#e98c43;color:#241509;flex:1}.secondary{background:#29372d;color:#f7ead6;border:1px solid #465442}
+.panel{margin-top:10px}h2{font-size:14px;color:#ffd09b;margin:0 0 9px}
+input{width:100%;background:#101713;color:#fff;border:1px solid #465442;border-radius:10px;padding:10px;font:inherit;margin:5px 0 9px}
+#messages{height:105px;overflow:auto;display:flex;flex-direction:column;gap:6px;font-size:13px}.msg{background:#29372d;padding:7px 10px;border-radius:10px;align-self:flex-start;max-width:95%;overflow-wrap:anywhere}
+.send{display:flex;gap:7px}.send input{flex:1;min-width:0;margin:0}.send button{background:#d77d3c;color:#201309}
+.note{font-size:11px;color:#aeb7aa;line-height:1.8;margin:12px 3px 0}
+</style></head>
+<body>
+<header><div><div class="brand">🔥 CAMPFIRE</div><div class="muted">یه جای گرم برای دورهمی</div></div><div class="muted">نسخه آزمایشی ۰.۳</div></header>
+<div id="scene"><div class="hint">روی یکی از صندلی‌ها بزن تا انتخابش کنی.</div></div>
+<main>
+<div class="bar"><div><span class="dot"></span><span id="seatCount">۶ صندلی خالی</span></div><span class="muted" id="mySeat">هنوز ننشستی</span></div>
+<div class="actions"><button class="primary" id="sit">نشستن روی صندلی انتخاب‌شده</button><button class="secondary" id="stand">بلند شدن</button></div>
+<section class="panel"><h2>🌐 اتاق آنلاین آزمایشی</h2>
+<div class="muted">یک نفر اتاق را بسازد؛ بقیه همان کد را وارد کنند.</div>
+<input id="roomCode" maxlength="8" placeholder="کد اتاق، مثلاً 1234" value="1234" inputmode="numeric">
+<div class="actions"><button class="primary" id="createRoom">ساخت اتاق</button><button class="secondary" id="joinRoom">ورود به اتاق</button></div>
+<div class="muted" id="connection">هنوز به اتاقی وصل نیستی.</div>
+</section>
+<section class="panel"><h2>👤 اسم نمایشی تو</h2><input id="nickname" maxlength="20" value="مهمان" placeholder="مثلاً آرش"></section>
+<section class="panel"><h2>💬 گفت‌وگوی دورهمی</h2><div id="messages"><div class="msg">CAMPFIRE: خوش اومدی! برای چت آنلاین، اتاق بساز یا با کد وارد شو.</div></div><div class="send"><input id="message" maxlength="180" placeholder="یه چیزی بگو…"><button id="send">ارسال</button></div></section>
+<div class="note">نسخه ۰.۳ از اتصال آزمایشی همتا‌به‌همتا استفاده می‌کند. برای اتصال بین گوشی‌ها، فایل باید روی یک آدرس HTTPS منتشر شده باشد؛ پیش‌نمایش محلی Acode به‌تنهایی برای دیگران قابل دسترسی نیست. از اطلاعات شخصی واقعی استفاده نکن. تماس صوتی هنوز اضافه نشده است.</div>
+</main>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const host=document.getElementById('scene'), scene=new THREE.Scene();scene.background=new THREE.Color(0x101713);scene.fog=new THREE.Fog(0x101713,13,27);
+const camera=new THREE.PerspectiveCamera(47,host.clientWidth/host.clientHeight,.1,100);camera.position.set(0,8.4,11.5);camera.lookAt(0,.3,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(host.clientWidth,host.clientHeight);host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xa9c4ad,0x25190e,2));const moon=new THREE.DirectionalLight(0xb2c9d8,1.1);moon.position.set(-5,9,5);scene.add(moon);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(9,64),new THREE.MeshStandardMaterial({color:0x30432e,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.08;scene.add(floor);
+const rockMat=new THREE.MeshStandardMaterial({color:0x62594b,roughness:1}),wood=new THREE.MeshStandardMaterial({color:0x805638,roughness:.9}),darkWood=new THREE.MeshStandardMaterial({color:0x503722,roughness:1}),selectedMat=new THREE.MeshStandardMaterial({color:0xd18a49,roughness:.8});
+const fireBase=new THREE.Mesh(new THREE.TorusGeometry(.9,.13,8,32),rockMat);fireBase.rotation.x=Math.PI/2;fireBase.position.y=.12;scene.add(fireBase);
+for(let i=0;i<3;i++){let log=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,1.35,10),darkWood);log.rotation.z=Math.PI/2;log.rotation.y=i*Math.PI/3;log.position.y=.22;scene.add(log);}
+const flame=new THREE.Mesh(new THREE.ConeGeometry(.42,1.4,9),new THREE.MeshBasicMaterial({color:0xff8b28}));flame.position.y=.95;scene.add(flame);
+const core=new THREE.Mesh(new THREE.ConeGeometry(.22,.8,8),new THREE.MeshBasicMaterial({color:0xffd36b}));core.position.y=.75;scene.add(core);
+const glow=new THREE.PointLight(0xff7925,4,10);glow.position.set(0,1.2,0);scene.add(glow);
+const chairs=[],chairMeshes=[],raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+function part(parent,w,h,d,mat,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o;}
+for(let i=0;i<6;i++){let a=i*Math.PI/3,x=Math.sin(a)*3.1,z=Math.cos(a)*3.1,g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=Math.atan2(-x,-z);
+let seat=part(g,.95,.16,.82,wood,0,.65,0),back=part(g,.95,.92,.14,wood,0,1.12,-.34);
+for(let sx of [-.36,.36])for(let sz of [-.29,.29])part(g,.12,.65,.12,darkWood,sx,.32,sz);
+g.userData.index=i;scene.add(g);chairs.push(g);chairMeshes.push(seat,back);}
+let selected=-1,occupied=-1;
+function refresh(){document.getElementById('seatCount').textContent=(6-(occupied<0?0:1))+' صندلی خالی';document.getElementById('mySeat').textContent=occupied<0?'هنوز ننشستی':'روی صندلی '+(occupied+1)+' نشستی';}
+function paint(){chairs.forEach((g,i)=>{const active=(i===selected||i===occupied||!!roomSeats[i]);g.children[0].material=active?selectedMat:wood;g.children[1].material=active?selectedMat:wood;});}
+renderer.domElement.addEventListener('pointerdown',e=>{const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(chairMeshes,false);if(hits.length){selected=Math.floor(chairMeshes.indexOf(hits[0].object)/2);if(selected===occupied)selected=-1;paint();}});
+document.getElementById('sit').onclick=()=>{if(selected<0){say('CAMPFIRE: اول روی یکی از صندلی‌ها در تصویر بزن.');return;}if(roomSeats[selected]&&selected!==occupied){say('CAMPFIRE: این صندلی قبلاً انتخاب شده؛ یکی دیگر را امتحان کن.');return;}if(occupied>=0){say('CAMPFIRE: اول از صندلی فعلی بلند شو.');return;}occupied=selected;paint();refresh();say('CAMPFIRE: تو روی صندلی '+(occupied+1)+' نشستی.');if(hostMode){roomSeats[occupied]=myName();updateRemoteState();}else if(connections.length)connections[0].send({type:'seat',seat:occupied,name:myName()});};
+document.getElementById('stand').onclick=()=>{if(occupied<0)return;const oldSeat=occupied;occupied=-1;paint();refresh();say('CAMPFIRE: از صندلی بلند شدی.');if(hostMode){delete roomSeats[oldSeat];updateRemoteState();}else if(connections.length)connections[0].send({type:'stand',seat:oldSeat});};
+function say(t){let d=document.createElement('div');d.className='msg';d.textContent=t;let box=document.getElementById('messages');box.appendChild(d);box.scrollTop=box.scrollHeight;}
+// Online room: one host, up to five guests. Uses PeerJS public signaling.
+let peer=null, hostMode=false, connections=[], roomSeats={};
+const connectionLabel=document.getElementById('connection');
+function roomId(){return 'campfire-room-'+document.getElementById('roomCode').value.trim().replace(/[^a-zA-Z0-9_-]/g,'');}
+function myName(){return document.getElementById('nickname').value.trim().slice(0,20)||'مهمان';}
+function setConnection(t){connectionLabel.textContent=t;}
+function broadcast(data){connections=connections.filter(c=>c.open);connections.forEach(c=>{try{c.send(data)}catch(e){}});}
+function updateRemoteState(){broadcast({type:'state',seats:roomSeats});}
+function receive(data,conn){
+ if(!data||typeof data!=='object')return;
+ if(data.type==='join'&&hostMode){say('CAMPFIRE: '+String(data.name||'مهمان').slice(0,20)+' وارد شد.');conn.send({type:'history',seats:roomSeats});updateRemoteState();}
+ if(data.type==='chat'){say(String(data.name||'مهمان').slice(0,20)+': '+String(data.text||'').slice(0,180));if(hostMode)broadcast(data);}
+ if(data.type==='seat'&&hostMode){const n=Number(data.seat);if(Number.isInteger(n)&&n>=0&&n<6){roomSeats[n]=String(data.name||'مهمان').slice(0,20);updateRemoteState();}}
+ if(data.type==='stand'&&hostMode){const n=Number(data.seat);delete roomSeats[n];updateRemoteState();}
+ if(data.type==='state'||data.type==='history'){roomSeats=data.seats||{};paint();document.getElementById('seatCount').textContent=(6-Object.keys(roomSeats).length)+' صندلی خالی';say('CAMPFIRE: وضعیت صندلی‌ها به‌روزرسانی شد.');}
+}
+function wireConnection(conn){
+ conn.on('open',()=>{connections.push(conn);if(hostMode){conn.send({type:'history',seats:roomSeats});}else{conn.send({type:'join',name:myName()});setConnection('به اتاق وصل شدی.');say('CAMPFIRE: اتصال برقرار شد!');}});
+ conn.on('data',d=>receive(d,conn));
+ conn.on('close',()=>{connections=connections.filter(c=>c!==conn);});
+ conn.on('error',()=>setConnection('اتصال ناپایدار شد؛ دوباره تلاش کن.'));
+}
+function closePeer(){try{if(peer)peer.destroy()}catch(e){}peer=null;connections=[];hostMode=false;}
+document.getElementById('createRoom').onclick=()=>{
+ const id=roomId();if(id.length<16){setConnection('لطفاً یک کد اتاق وارد کن.');return;}
+ closePeer();peer=new Peer(id);
+ setConnection('در حال ساخت اتاق…');
+ peer.on('open',()=>{hostMode=true;roomSeats={};setConnection('اتاق ساخته شد. کد را به دوستانت بده.');say('CAMPFIRE: اتاق آنلاین ساخته شد.');});
+ peer.on('connection',wireConnection);
+ peer.on('error',e=>{setConnection(e.type==='unavailable-id'?'این کد اتاق در حال استفاده است؛ کد دیگری انتخاب کن.':'اتصال برقرار نشد؛ اینترنت و آدرس HTTPS را بررسی کن.');});
+};
+document.getElementById('joinRoom').onclick=()=>{
+ const id=roomId();if(id.length<16){setConnection('لطفاً همان کد اتاق را وارد کن.');return;}
+ closePeer();peer=new Peer();
+ setConnection('در حال اتصال به اتاق…');
+ peer.on('open',()=>{const conn=peer.connect(id,{reliable:true});wireConnection(conn);});
+ peer.on('error',()=>setConnection('اتاق پیدا نشد یا اتصال ممکن نیست. مطمئن شو میزبان اتاق را ساخته است.'));
+};
+
+function send(){let input=document.getElementById('message'),v=input.value.trim();if(!v)return;let name=document.getElementById('nickname').value.trim()||'مهمان';say(name+': '+v);if(hostMode)broadcast({type:'chat',name,text:v});else if(connections.length)connections[0].send({type:'chat',name,text:v});input.value='';}
+document.getElementById('send').onclick=send;document.getElementById('message').addEventListener('keydown',e=>{if(e.key==='Enter')send();});
+function animate(t){requestAnimationFrame(animate);flame.scale.set(1+Math.sin(t*.008)*.08,1+Math.sin(t*.012)*.13,1);core.scale.y=1+Math.sin(t*.014)*.1;glow.intensity=3.6+Math.sin(t*.01)*.65;renderer.render(scene,camera);}animate(0);
+new ResizeObserver(()=>{camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight);}).observe(host);refresh();
+</script></body></html>
